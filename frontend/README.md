@@ -4,7 +4,7 @@
 > 여행지를 보따리에 담고 → 윷판에 올리고 → 윷을 던져 한 칸씩 여행합니다.
 
 한국관광공사 **TourAPI**, **기상청/OpenWeatherMap**, **카카오맵**을 엮은 놀이형 여행 계획 서비스입니다.
-SSAFY 관통 프로젝트 6팀 · **Vanilla JS + Vite** · Algorithm PJT(4회차) 적용
+SSAFY 관통 프로젝트 6팀 · **Vue 3 + TypeScript + Vite** · Algorithm PJT(4회차) 적용
 
 ### 🔗 배포: **[yutopia-web.vercel.app](https://yutopia-web.vercel.app/#/board)**
 
@@ -47,9 +47,9 @@ AI 코스 추천 결과가 나오면 오른쪽 아래 **유토** 버튼으로 �
 
 ### 검증
 
-`npm run lint`, `npm test`(기존 54개 + 유토 14개 = **68개**), `npm run build`를 확인했습니다. 추가 테스트는 이력 재사용, 코스 변환, 중복 전송, 계정 전환/로그아웃 중 늦은 응답, 요청 취소, 불명확한 전송 결과의 복구, 만료·새 대화, 텍스트/링크 이스케이프를 검증합니다. 다른 탭의 로그인 정보 변경도 감지하며 HTTP 요청과 같은 저장소의 인증 정보를 사용합니다.
+`npm run typecheck`, `npm run lint`, `npm test`(기존 54개 + 유토 14개 = **68개**), `npm run build`를 확인했습니다. 추가 테스트는 이력 재사용, 코스 변환, 중복 전송, 계정 전환/로그아웃 중 늦은 응답, 요청 취소, 불명확한 전송 결과의 복구, 만료·새 대화, 텍스트/링크 이스케이프를 검증합니다. 다른 탭의 로그인 정보 변경도 감지하며 HTTP 요청과 같은 저장소의 인증 정보를 사용합니다.
 
-외부 API 없이 별도의 예시 데이터와 headless Chrome으로 실제 추천 모달 → 채팅 폼 → 지도 위젯 대화 유지, 모바일 범위·다크 모드·한글 입력 조합·새 대화·로그아웃 UI를 확인했습니다. 브라우저 검증의 답변·지도 배경은 예시이며 실제 서버·지도·LLM 연동 검증은 남아 있습니다.
+`scripts/check-vue-smoke.js`는 headless Chromium에서 주요 라우트 렌더링, 보드 패널 접기, 언어 전환, 지도 시트·플로팅 메뉴, 로그인·회원가입 검증 메시지와 브라우저 예외 유무를 확인합니다. 실제 서버·지도·LLM 연동은 각 서비스 키와 로그인 계정이 준비된 환경에서 별도로 확인해야 합니다.
 
 ## 🧮 적용 알고리즘
 
@@ -156,11 +156,11 @@ AI 코스 추천 결과가 나오면 오른쪽 아래 **유토** 버튼으로 �
 
 | 경로 | 페이지 | 파일 |
 | --- | --- | --- |
-| `#/board` | 윷판 | `src/pages/BoardPage.js`, `src/pages/board/*` |
-| `#/map` | 여행지 찾기 | `src/pages/MapPage.js` |
-| `#/map/details/:id` | 여행지 상세 | `src/pages/PlaceDetailPage.js` |
-| `#/mypage` · `#/mypage/edit` | 마이페이지 · 정보 수정 | `src/pages/MyPage.js`, `MemberEditPage.js` |
-| `#/login` · `#/signup` · `#/forgot-password` | 인증 | `src/pages/LoginPage.js` 외 |
+| `#/board` | 윷판 | `src/pages/BoardPage.vue`, `src/pages/board/*` |
+| `#/map` | 여행지 찾기 | `src/pages/MapPage.vue` |
+| `#/map/details/:id` | 여행지 상세 | `src/pages/PlaceDetailPage.vue` |
+| `#/mypage` · `#/mypage/edit` | 마이페이지 · 정보 수정 | `src/pages/MyPage.vue`, `MemberEditPage.vue` |
+| `#/login` · `#/signup` · `#/forgot-password` | 인증 | `src/pages/LoginPage.vue` 외 |
 
 ```
 frontend/
@@ -169,15 +169,15 @@ frontend/
 │  ├─ algorithm/   # 순수 함수: tsp.js, weatherPolicy.js, recommendation/(맞춤 윷판 추천)
 │  ├─ api/         # 통신 레이어: TourAPI · 날씨 · 카카오맵 · 회원/인증 · 보따리 동기화
 │  │  └─ mock/     # 백엔드·키 없이 동작하는 목업
-│  ├─ components/  # Header, Footer, 보따리 위젯, AI 코스 모달, WeatherScene
+│  ├─ components/  # AppHeader, AppFooter, 보따리 위젯, AI 코스 모달, WeatherScene
 │  ├─ pages/       # 라우트별 페이지 (board/ = 윷판 모듈)
-│  ├─ router/ store/ i18n/ styles/ utils/
+│  ├─ composables/ store/ i18n/ styles/ utils/
 ├─ tests/          # node --test 단위 테스트
 ├─ scripts/        # 벤치마크 · 점검 스크립트
 └─ docs/           # 설계 문서 · 스크린샷
 ```
 
-**기술 스택**: Vanilla JS(ES Modules) + Vite, 해시 라우터 + 자체 pub-sub 스토어, CSS 커스텀 프로퍼티 디자인 토큰, `t('한국어 키')` 방식 i18n
+**기술 스택**: Vue 3 SFC + TypeScript + Vite, Vue 기반 해시 라우팅 composable, CSS 커스텀 프로퍼티 디자인 토큰, `t('한국어 키')` 방식 i18n
 
 <br>
 
@@ -217,7 +217,8 @@ npm run dev
 ### 커밋 전 체크
 
 ```bash
-npm run format && npm run lint && npm run build && npm test
+npm run format && npm run typecheck && npm run lint && npm test && npm run build
+node scripts/check-vue-smoke.js # Vite와 디버깅 포트 9222의 Chromium이 실행 중일 때
 node scripts/benchmark-tsp.js    # (선택) TSP 성능·정확도 비교
 ```
 
