@@ -16,7 +16,7 @@ export function truncate(text, length = 80) {
 
 const HTML_ESCAPES = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
 
-// 외부 API 문자열을 innerHTML 템플릿에 넣을 때는 항상 이걸 거친다.
+// 외부 API 문자열을 일반 텍스트로 정규화하거나 레거시가 아닌 데이터 포맷에 사용할 때만 쓴다.
 export function escapeHtml(value) {
   return String(value ?? '').replace(/[&<>"']/g, (ch) => HTML_ESCAPES[ch]);
 }

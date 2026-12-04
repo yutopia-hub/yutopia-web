@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createYutoChatSession, makeYutoCourse } from '../src/api/yutoChatSession.js';
-import { safeKakaoPlaceUrl, yutoMessagesHtml } from '../src/components/yutoChatMarkup.js';
+import { normalizeYutoEvidence, safeKakaoPlaceUrl } from '../src/utils/yutoEvidence.js';
 
 const course = () => ({ title: '서울 코스', stops: [
   { id: 'kakao:1', title: '경복궁', lat: 37.57, lng: 126.98 },
@@ -198,18 +198,14 @@ test('invalid questions and separate course sessions do not share state', async 
   assert.equal(second.calls.create, 0);
 });
 
-test('chat markup escapes model, user and provider strings and rejects unsafe links', () => {
-  const html = yutoMessagesHtml({ messages: [{ user: '<img src=x onerror=alert(1)>', assistant: '<script>bad()</script>', evidence: [
+test('chat evidence remains plain Vue-rendered data and rejects unsafe links', () => {
+  const data = normalizeYutoEvidence([
     { tool: 'searchPlacesAlongRoute', success: true, result: { partial: true, places: [
       { id: 'hidden-id', title: '<b>식당</b>', address: '<svg onload=bad()>', placeUrl: 'javascript:alert(1)' },
     ] } },
-  ] }], pendingMessage: '' });
-  assert.ok(html.includes('&lt;script&gt;'));
-  assert.ok(!html.includes('<script>'));
-  assert.ok(!html.includes('<img'));
-  assert.ok(!html.includes('javascript:'));
-  assert.ok(!html.includes('hidden-id'));
-  assert.ok(html.includes('일부 정보만'));
+  ]);
+  assert.equal(data.incomplete, true);
+  assert.deepEqual(data.places, [{ title: '<b>식당</b>', address: '<svg onload=bad()>', placeUrl: '' }]);
   assert.equal(safeKakaoPlaceUrl('https://place.map.kakao.com/123'), 'https://place.map.kakao.com/123');
   for (const url of ['javascript:alert(1)', 'https://place.map.kakao.com.evil.test/123', 'https://place.map.kakao.com@evil.test/1']) {
     assert.equal(safeKakaoPlaceUrl(url), '');

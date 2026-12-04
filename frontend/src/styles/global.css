@@ -37,8 +37,12 @@ svg {
   max-width: none;
 }
 
-#app {
+#app,
+#app-shell {
   min-height: 100%;
+}
+
+#app-shell {
   display: flex;
   flex-direction: column;
 }

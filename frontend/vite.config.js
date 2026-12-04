@@ -1,4 +1,5 @@
 import { defineConfig, loadEnv } from 'vite';
+import vue from '@vitejs/plugin-vue';
 import { jsonHandler } from './api/_http.js';
 import { recommendCourse } from './api/_course.js';
 import { handleRouteBody } from './api/_kakaoRoute.js';
@@ -37,7 +38,7 @@ export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), '');
   return {
     root: '.',
-    plugins: [devApi(env)],
+    plugins: [vue(), devApi(env)],
     server: {
       port: 5173,
       open: true,
