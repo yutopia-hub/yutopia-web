@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<response><header><resultCode>0000</resultCode><resultMsg>OK</resultMsg></header>
+<body><items>
+<item><addr1>강원특별자치도 평창군</addr1><addr2>대관령면</addr2><areacode>32</areacode><contentid>900001</contentid><eventstartdate>{{MINUS5}}</eventstartdate><eventenddate>{{PLUS3}}</eventenddate><firstimage>http://tong.visitkorea.or.kr/img/test.jpg</firstimage><mapx>128.6</mapx><mapy>37.6</mapy><tel>033-000-0000</tel><title>테스트 눈꽃축제</title></item>
+<item><addr1>서울특별시 중구</addr1><areacode>1</areacode><contentid>900002</contentid><eventstartdate>{{PLUS3}}</eventstartdate><eventenddate>{{PLUS30}}</eventenddate><mapx>0</mapx><mapy>0</mapy><title>테스트 빛 축제</title></item>
+<item><addr1>부산광역시</addr1><areacode>6</areacode><contentid>900003</contentid><eventstartdate>{{MINUS30}}</eventstartdate><eventenddate>{{YESTERDAY}}</eventenddate><title>이미 끝난 축제</title></item>
+<item><addr1>제주특별자치도</addr1><areacode>39</areacode><contentid>900004</contentid><eventstartdate>{{PLUS30}}</eventstartdate><eventenddate>{{PLUS30}}</eventenddate><title>한참 뒤 축제</title></item>
+</items><numOfRows>50</numOfRows><pageNo>1</pageNo><totalCount>4</totalCount></body></response>

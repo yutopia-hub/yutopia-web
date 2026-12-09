@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.yutopia.batch.dao.FestivalDao">
+
+    <insert id="upsert" parameterType="Festival">
+        INSERT INTO briefing_festival (
+            content_id, title, address, area_code, start_date, end_date, image_url, tel, lat, lng, collected_at
+        ) VALUES (
+            #{contentId}, #{title}, #{address}, #{areaCode}, #{startDate}, #{endDate}, #{imageUrl}, #{tel},
+            #{lat}, #{lng}, #{collectedAt}
+        )
+        ON DUPLICATE KEY UPDATE
+            title = VALUES(title),
+            address = VALUES(address),
+            area_code = VALUES(area_code),
+            start_date = VALUES(start_date),
+            end_date = VALUES(end_date),
+            image_url = VALUES(image_url),
+            tel = VALUES(tel),
+            lat = VALUES(lat),
+            lng = VALUES(lng),
+            collected_at = VALUES(collected_at)
+    </insert>
+
+    <select id="findOverlapping" resultType="Festival">
+        SELECT festival_id, content_id, title, address, area_code, start_date, end_date, image_url, tel, lat, lng, collected_at
+          FROM briefing_festival
+         WHERE end_date &gt;= #{from}
+           AND start_date &lt;= #{until}
+         ORDER BY start_date, end_date, festival_id
+         LIMIT #{limit}
+    </select>
+</mapper>
