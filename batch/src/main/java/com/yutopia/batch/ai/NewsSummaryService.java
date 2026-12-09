@@ -11,6 +11,7 @@ import org.springframework.stereotype.Service;
 
 import com.yutopia.batch.collect.NewsCleaner;
 import com.yutopia.batch.config.BriefingProperties;
+import com.yutopia.batch.domain.ContentLevel;
 import com.yutopia.batch.domain.Festival;
 import com.yutopia.batch.domain.NewsCategory;
 import com.yutopia.batch.domain.NewsSummary;
@@ -59,6 +60,7 @@ public class NewsSummaryService {
     public final class Run {
         private int consecutiveFailures;
         private boolean circuitOpen;
+        private int aiItems;
 
         public boolean circuitOpen() {
             return circuitOpen;
@@ -76,6 +78,13 @@ public class NewsSummaryService {
                 news.setAiError("연속 실패로 이번 실행의 AI 호출 중단");
                 return SummaryStatus.FALLBACK;
             }
+            if (aiItems >= settings.maxItemsPerRun()) {
+                // 비용 상한. 리포트에서 빠지지 않게 규칙 기반으로 채우고, 시도 횟수는 늘리지 않아 다음 실행에서 AI 로 다시 요약한다.
+                apply(news, fallback.summarize(news), SummaryStatus.FALLBACK, now);
+                news.setAiError("실행당 AI 요약 상한(" + settings.maxItemsPerRun() + "건) 초과 - 다음 실행에서 재시도");
+                return SummaryStatus.FALLBACK;
+            }
+            aiItems++;
 
             RuntimeException last = null;
             for (int attempt = 1; attempt <= settings.maxAttempts(); attempt++) {
@@ -157,7 +166,12 @@ public class NewsSummaryService {
 
     private static void apply(TravelNews news, NewsSummary summary, SummaryStatus status, LocalDateTime now) {
         news.setSummaryStatus(status);
-        news.setSummaryKo(NewsCleaner.clip(summary.summaryKo().trim(), 400));
+        String summaryKo = summary.summaryKo().trim();
+        if (status == SummaryStatus.DONE && news.getContentLevel() == ContentLevel.TITLE_ONLY
+                && !summaryKo.contains(BriefingPrompts.TITLE_ONLY_MARK)) {
+            summaryKo = summaryKo + " " + BriefingPrompts.TITLE_ONLY_MARK;
+        }
+        news.setSummaryKo(NewsCleaner.clip(summaryKo, 400));
         news.setTitleKo(NewsCleaner.clip(blankToNull(summary.titleKo()), 300));
         news.setTitleEn(NewsCleaner.clip(blankToNull(summary.titleEn()), 300));
         news.setCategory(NewsCategory.normalizeLabel(summary.category()));

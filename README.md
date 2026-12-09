@@ -117,4 +117,4 @@ yutopia/
 | 프론트 정적·단위·빌드 | `npm run lint && npm test && npm run build` | 단위 테스트 68/68 (유토 14개 포함), 프로덕션 빌드 통과 |
 | 프론트 브라우저 | Vite + 디버깅 포트 9222 브라우저 실행 후 `node scripts/check-vue-smoke.js` | 주요 라우트, 보드 패널, 언어, 지도 시트·메뉴, 인증 폼 검증 통과 |
 | 백엔드 | `./mvnw test` (실제 MySQL `yutopia_test`) | DAO 60 + API 흐름 4 + 컨텍스트 1 = **65/65** |
-| 배치 | `cd batch && ./mvnw test` (로컬 H2, CI는 MySQL 8) | Job 통합 5 + 스케줄러 1 + 단위 19 = **25/25** (로컬) |
+| 배치 | `cd batch && ./mvnw test` (로컬 H2, CI는 MySQL 8) | Job 통합 5 + 스케줄러 1 + 단위 21 = **27/27** (로컬) |

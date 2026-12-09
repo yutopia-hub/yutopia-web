@@ -60,7 +60,7 @@ class NewsSummaryServiceTest {
         assertThat(calls.get()).isEqualTo(2);
         assertThat(news.getTitleKo()).isEqualTo("번역 제목");
         assertThat(news.getTitleEn()).isNull();
-        assertThat(news.getSummaryKo()).isEqualTo("요약입니다.");
+        assertThat(news.getSummaryKo()).isEqualTo("요약입니다. (제목 기준 요약)");
         assertThat(news.getCategory()).isEqualTo("기타");
         assertThat(news.getKeywords()).isEqualTo("a,b,c");
         assertThat(news.getAiAttempts()).isEqualTo(1);
@@ -154,6 +154,56 @@ class NewsSummaryServiceTest {
             beans.addBean("client", client);
         }
         return new NewsSummaryService(beans.getBeanProvider(SummaryClient.class), fallback, properties);
+    }
+
+    @Test
+    void 제목만_있는_기사의_AI_요약에는_제목기준_표시를_보장한다() {
+        NewsSummaryService service = service(new FakeClient() {
+            @Override
+            public NewsSummary summarize(TravelNews news) {
+                String summary = news.getTitle().startsWith("이미") ? "이미 표시함 (제목 기준 요약)" : "요약문.";
+                return new NewsSummary(null, null, summary, "축제·행사", List.of());
+            }
+        });
+        TravelNews titleOnly = news("서울 빛 축제 개막", null);
+        TravelNews marked = news("이미 표시된 기사", null);
+        TravelNews snippet = news("부산 불꽃 축제", "부산 불꽃 축제가 열린다.");
+
+        NewsSummaryService.Run run = service.newRun();
+        run.summarize(titleOnly, now);
+        run.summarize(marked, now);
+        run.summarize(snippet, now);
+
+        assertThat(titleOnly.getSummaryKo()).isEqualTo("요약문. (제목 기준 요약)");
+        assertThat(marked.getSummaryKo()).isEqualTo("이미 표시함 (제목 기준 요약)");
+        assertThat(snippet.getSummaryKo()).isEqualTo("요약문.");
+    }
+
+    @Test
+    void 실행당_AI_상한을_넘은_기사는_규칙기반으로_채우고_다음_실행에서_재시도한다() {
+        AtomicInteger calls = new AtomicInteger();
+        StaticListableBeanFactory beans = new StaticListableBeanFactory();
+        beans.addBean("client", new FakeClient() {
+            @Override
+            public NewsSummary summarize(TravelNews news) {
+                calls.incrementAndGet();
+                return new NewsSummary(null, null, "AI 요약.", "축제·행사", List.of());
+            }
+        });
+        NewsSummaryService service = new NewsSummaryService(beans.getBeanProvider(SummaryClient.class), fallback,
+                TestProperties.create(new BriefingProperties.Ai(2, 2, 3, 0, 3)));
+        List<TravelNews> items = List.of(news("축제 1", "본문 1."), news("축제 2", "본문 2."), news("축제 3", "본문 3."));
+
+        NewsSummaryService.Run run = service.newRun();
+        List<SummaryStatus> statuses = items.stream().map(n -> run.summarize(n, now)).toList();
+
+        assertThat(calls.get()).isEqualTo(2);
+        assertThat(statuses).containsExactly(SummaryStatus.DONE, SummaryStatus.DONE, SummaryStatus.FALLBACK);
+        TravelNews over = items.get(2);
+        assertThat(over.getSummaryKo()).isNotBlank();
+        assertThat(over.getAiAttempts()).isZero();
+        assertThat(over.getAiError()).contains("상한");
+        assertThat(run.circuitOpen()).isFalse();
     }
 
     private static TravelNews news(String title, String description) {

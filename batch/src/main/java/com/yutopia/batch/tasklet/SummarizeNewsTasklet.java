@@ -30,6 +30,8 @@ import com.yutopia.batch.domain.TravelNews;
 @Component
 public class SummarizeNewsTasklet implements Tasklet {
     private static final Logger log = LoggerFactory.getLogger(SummarizeNewsTasklet.class);
+    /** 한 번에 다루는 요약 대상 상한(안전장치). 수집 상한(소스당 8건)보다 충분히 크다. */
+    static final int MAX_TARGETS_PER_RUN = 500;
 
     private final BriefingProperties properties;
     private final NewsSummaryService summaryService;
@@ -51,8 +53,10 @@ public class SummarizeNewsTasklet implements Tasklet {
         LocalDateTime cutoff = now.minusHours(lookback);
         BriefingProperties.Ai ai = properties.ai();
 
+        // 저장된 기사는 모두 요약한다(리포트 누락 방지). AI 호출 수는 Run 안에서 max-items-per-run 으로 제한하고,
+        // 정보가 많은 입력(본문 > RSS 요약문 > 제목만)부터 AI 에 배정되도록 조회 순서를 정한다.
         List<TravelNews> targets = newsDao.findSummaryTargets(cutoff, summaryService.aiEnabled(), ai.maxRuns(),
-                ai.maxItemsPerRun());
+                MAX_TARGETS_PER_RUN);
         NewsSummaryService.Run run = summaryService.newRun();
         int done = 0;
         int fallback = 0;

@@ -10,7 +10,7 @@
 | 실행 주기 | 매일 07:00 (Asia/Seoul), `BRIEFING_CRON`으로 변경 |
 | 결과물 | `output/reports/travel-briefing-yyyyMMdd-HHmm.pdf` (+ HTML), `output/dataset/*.csv`, DB 실행 이력 |
 | 고찰 보고서 | **[docs/REPORT.md](docs/REPORT.md)** |
-| 샘플 결과 | [sample-output/](sample-output/): 실제 RSS로 실행한 PDF와 수집 데이터셋 (AI 키 없이 규칙 기반 요약) |
+| 샘플 결과 | [sample-output/](sample-output/): 실제 RSS와 생성형 AI(gpt-4o-mini, SSAFY GMS 경유)로 실행한 PDF와 수집 데이터셋 |
 
 <img src="docs/images/sample-report-page1.png" width="520" alt="생성된 PDF 1페이지" />
 
@@ -68,6 +68,8 @@ cp .env.example .env          # 키 입력(선택). backend/.env가 있으면 �
 | `YUTOPIA_DB_USERNAME` / `_PASSWORD` | `ssafy` / `ssafy` | DB 계정(백엔드와 공용) |
 | `BRIEFING_DB_URL` | `localhost:3306/yutopia_batch` | 배치 전용 스키마. 없으면 자동 생성(`createDatabaseIfNotExist`) |
 | `spring.profiles.active=ai` + `OPENAI_API_KEY` | 꺼짐 | 생성형 AI 요약. 없으면 규칙 기반 요약으로 동작 |
+| `OPENAI_BASE_URL` | `https://api.openai.com/v1` | OpenAI 호환 엔드포인트. SSAFY GMS 키(`S16P...`)는 `https://gms.ssafy.io/gmsapi/api.openai.com/v1` |
+| `OPENAI_MODEL` | `gpt-4o-mini` | 요약 모델 |
 | `TOUR_API_SERVICE_KEY` | 없음 | 공공데이터포털 TourAPI 키. 없으면 축제 Step을 건너뜀 |
 | `BRIEFING_CRON` | `0 0 7 * * *` | 실행 주기 (초 분 시 일 월 요일) |
 | `BRIEFING_STARTUP_RUN` | `none` | `run`: 기동 직후 1회 실행 후 스케줄 대기 · `run-and-exit`: 1회 실행 후 종료 |
@@ -86,17 +88,19 @@ cp .env.example .env          # 키 입력(선택). backend/.env가 있으면 �
 > Windows PowerShell: `.\mvnw.cmd spring-boot:run "-Dspring-boot.run.arguments=--briefing.startup-run=run-and-exit"`
 > STS: `YutopiaBatchApplication` → Run As → Spring Boot App, Program arguments에 `--briefing.startup-run=run-and-exit`
 
-실행 로그 예시(실제 RSS, AI 키 없음):
+실행 로그 예시(실제 RSS + AI, `sample-output/` 생성 실행):
 
 ```
-[수집] google-news-ko: 원본 60건 → 정제 60건(제외 0), 이번 소스 신규 8건
-[수집] yonhap-culture: 원본 120건 → 정제 22건(제외 98), 이번 소스 신규 8건
-[수집] 완료 - 조회 280건, 신규 저장 32건, 중복 1건, 제외 98건, 본문 보강 8건
+[수집] google-news-ko: 원본 63건 → 정제 63건(제외 0), 이번 소스 신규 8건
+[수집] yonhap-culture: 원본 120건 → 정제 20건(제외 100), 이번 소스 신규 8건
+[수집] 완료 - 조회 281건, 신규 저장 32건, 중복 2건, 제외 100건, 본문 보강 8건
 [축제] TourAPI 키가 없거나 비활성화되어 건너뜁니다(TOUR_API_SERVICE_KEY).
-[요약] 모드=규칙 기반(AI 비활성화) 대상 15건 → AI 0건, 규칙 기반 15건
-[리포트] 기사 12건 · 축제 0건 → .../output/reports/travel-briefing-20261209-1229.pdf
-===== travelBriefingJob 종료: COMPLETED | 수집 280 · 신규 32 · 축제 0 · AI 0 · 대체 15 =====
+[요약] 모드=OpenAI gpt-4o-mini 대상 32건 → AI 15건, 규칙 기반 17건
+[리포트] 기사 12건 · 축제 0건 → .../output/reports/travel-briefing-20261209-1357.pdf
+===== travelBriefingJob 종료: COMPLETED | 수집 281 · 신규 32 · 축제 0 · AI 15 · 대체 17 =====
 ```
+
+AI 호출은 실행당 `briefing.ai.max-items-per-run`(기본 15건)으로 제한합니다. 본문 > RSS 요약문 > 제목만 순서로 AI에 배정하고, 상한을 넘은 기사는 규칙 기반으로 채워 리포트에서 빠지지 않게 합니다. 이 기사들은 다음 실행에서 AI로 다시 요약합니다.
 
 <br>
 
@@ -147,17 +151,17 @@ src/main/resources/
 | `BriefingJobIntegrationTest` | 4 Step 전체 실행, 필터·중복 제거, 본문 보강, AI 성공/대체, Step 간 데이터 전달, PDF 한글 텍스트 추출, 실행 이력 저장, 재실행 멱등성, 서킷 브레이커, 축제 API 실패 허용, 전체 소스 실패 시 FAILED | 5 |
 | `BriefingSchedulerTest` | cron 시각에 사용자 요청 없이 Job 실행 (테스트에서는 매초) | 1 |
 | `NewsCleanerTest` · `RssFeedParserTest` · `TourApiFestivalClientTest` | 정제 규칙, URL 형태 언론사, CDATA·날짜 파싱, TourAPI 오류 응답, 인증키 인코딩, 오류 메시지에서 키 숨김 | 13 |
-| `NewsSummaryServiceTest` | AI 비활성화, 재시도 후 성공, 응답 정규화, 빈 응답 거부, 서킷 브레이커, 인증 오류 즉시 차단, 헤드라인 대체 | 6 |
-| **합계** | | **25** |
+| `NewsSummaryServiceTest` | AI 비활성화, 재시도 후 성공, 응답 정규화, 빈 응답 거부, 서킷 브레이커, 인증 오류 즉시 차단, 헤드라인 대체, 제목만 입력 표시 보장, 실행당 AI 상한 | 8 |
+| **합계** | | **27** |
 
 ### 검증 범위
 
 | 항목 | 상태 |
 | --- | --- |
-| 단위·통합 테스트 25개 | ✅ 로컬 통과 (Java 24, H2) |
+| 단위·통합 테스트 27개 | ✅ 로컬 통과 (Java 24, H2) |
 | 실제 RSS 4개 수집 → 정제 → 저장 → 요약 → PDF | ✅ 로컬 실행 성공 (`sample-output/`). 로컬 MySQL 계정이 없어 DB는 H2 파일 DB로 대체 |
 | MySQL 8 스키마·SQL | ⏳ CI `batch` 잡에서 같은 테스트를 MySQL 8로 실행하도록 구성 (PR에서 확인 필요) |
-| OpenAI 연동 | 🔶 일부 검증. `ai` 프로필로 기동해 가짜 키로 실제 API를 호출했고, 401 → 즉시 서킷 차단 → 규칙 기반 대체 → PDF 생성(exit 0)까지 확인했습니다. **정상 키의 요약 응답 품질은 미검증**이니 키를 넣고 ①번 명령으로 확인하세요 |
+| 생성형 AI 연동 | ✅ SSAFY GMS(gpt-4o-mini)로 실제 요약·번역·분류·헤드라인 생성 확인 (`sample-output/`). 일시적 I/O 오류는 재시도로 회복됐고, 가짜 키로는 401 → 즉시 서킷 차단 → 규칙 기반 대체 → PDF 생성(exit 0)을 확인했습니다 |
 | TourAPI 실제 호출 | ⏳ 미검증. 응답 파싱·오류 처리는 fixture로 테스트했습니다 |
 
 <br>
@@ -167,8 +171,8 @@ src/main/resources/
 | 산출물 | 위치 |
 | --- | --- |
 | 소스코드 | `batch/` 전체 |
-| 수집한 데이터셋 | [sample-output/news-20261209-122941.csv](sample-output/news-20261209-122941.csv) (실행마다 `output/dataset/`에 생성) |
-| 생성된 PDF | [sample-output/travel-briefing-20261209-1229.pdf](sample-output/travel-briefing-20261209-1229.pdf). AI 키 없이 규칙 기반 요약으로 생성했습니다. 키를 넣고 다시 만들면 AI 요약본이 됩니다 |
+| 수집한 데이터셋 | [sample-output/news-20261209-135658.csv](sample-output/news-20261209-135658.csv) (실행마다 `output/dataset/`에 생성) |
+| 생성된 PDF | [sample-output/travel-briefing-20261209-1357.pdf](sample-output/travel-briefing-20261209-1357.pdf). 실제 RSS + 생성형 AI(gpt-4o-mini) 요약본 |
 | 고찰 보고서 | [docs/REPORT.md](docs/REPORT.md) |
 
 제출 파일명 형식: `Batch_[주제명]_지역_반_성명1_성명2.zip`

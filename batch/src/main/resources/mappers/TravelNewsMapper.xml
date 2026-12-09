@@ -30,7 +30,8 @@
                 <if test="aiEnabled">
                 OR (summary_status = 'FALLBACK' AND ai_attempts &lt; #{maxRuns})
                 </if>)
-         ORDER BY COALESCE(published_at, collected_at) DESC, news_id DESC
+         ORDER BY CASE content_level WHEN 'BODY' THEN 0 WHEN 'SNIPPET' THEN 1 ELSE 2 END,
+                  COALESCE(published_at, collected_at) DESC, news_id DESC
          LIMIT #{limit}
     </select>
 
@@ -54,6 +55,7 @@
          WHERE summary_status IN ('DONE', 'FALLBACK')
            AND COALESCE(published_at, collected_at) &gt;= #{cutoff}
          ORDER BY CASE summary_status WHEN 'DONE' THEN 0 ELSE 1 END,
+                  CASE WHEN category = '기타' THEN 1 ELSE 0 END,
                   CASE content_level WHEN 'BODY' THEN 0 WHEN 'SNIPPET' THEN 1 ELSE 2 END,
                   COALESCE(published_at, collected_at) DESC,
                   news_id DESC
