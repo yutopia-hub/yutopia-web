@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.yutopia.batch.dao.BriefingReportDao">
+
+    <sql id="columns">
+        report_id, job_execution_id, trigger_type, report_date, status, news_fetched, news_saved, festivals_saved,
+        ai_done, ai_fallback, ai_mode, headline, pdf_path, warnings, error_message, started_at, finished_at
+    </sql>
+
+    <insert id="insert" parameterType="BriefingReport" useGeneratedKeys="true" keyProperty="reportId" keyColumn="report_id">
+        INSERT INTO briefing_report (job_execution_id, trigger_type, report_date, status, started_at)
+        VALUES (#{jobExecutionId}, #{triggerType}, #{reportDate}, #{status}, #{startedAt})
+    </insert>
+
+    <update id="update" parameterType="BriefingReport">
+        UPDATE briefing_report
+           SET status          = #{status},
+               news_fetched    = #{newsFetched},
+               news_saved      = #{newsSaved},
+               festivals_saved = #{festivalsSaved},
+               ai_done         = #{aiDone},
+               ai_fallback     = #{aiFallback},
+               ai_mode         = #{aiMode},
+               headline        = #{headline},
+               pdf_path        = #{pdfPath},
+               warnings        = #{warnings},
+               error_message   = #{errorMessage},
+               finished_at     = #{finishedAt}
+         WHERE report_id = #{reportId}
+    </update>
+
+    <select id="findById" resultType="BriefingReport">
+        SELECT <include refid="columns"/> FROM briefing_report WHERE report_id = #{reportId}
+    </select>
+
+    <select id="findRecent" resultType="BriefingReport">
+        SELECT <include refid="columns"/> FROM briefing_report ORDER BY report_id DESC LIMIT #{limit}
+    </select>
+</mapper>

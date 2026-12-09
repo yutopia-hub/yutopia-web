@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:media="http://search.yahoo.com/mrss/">
+<channel><title>테스트 문화 RSS</title>
+	<item>
+		<title><![CDATA[겨울 눈꽃 축제 이번 주말 개막]]></title>
+		<link>https://www.yna.co.kr/view/TEST0001</link>
+		<pubDate>{{NOW_RFC}}</pubDate>
+		<description><![CDATA[(서울=테스트뉴스) 홍길동 기자 = 겨울 &apos;눈꽃 축제&apos;가 이번 주말 개막한다...]]></description>
+	</item>
+	<item>
+		<title><![CDATA[신간 소설 출간 소식]]></title>
+		<link>https://www.yna.co.kr/view/TEST0002</link>
+		<pubDate>{{NOW_RFC}}</pubDate>
+		<description><![CDATA[(서울=테스트뉴스) 김기자 기자 = 한 작가가 새 장편소설을 펴냈다.]]></description>
+	</item>
+	<item>
+		<title><![CDATA[<script>alert(1)</script>호텔 업계 연말 특가]]></title>
+		<link>https://www.yna.co.kr/view/TEST0003</link>
+		<pubDate>{{NOW_RFC}}</pubDate>
+		<description><![CDATA[연말을 맞아 호텔 업계가 숙박 특가를 내놨다. 예약은 이번 주부터다.]]></description>
+	</item>
+</channel></rss>

@@ -1,0 +1,122 @@
+spring:
+  application:
+    name: yutopia-batch
+  # 비밀 값은 .env(Java properties 형식, Git 제외)에서 읽는다. 백엔드 .env 를 그대로 재사용할 수 있다.
+  # 셸/IDE 환경변수가 파일 값보다 우선한다.
+  config:
+    import:
+      - optional:file:./.env[.properties]
+      - optional:file:./batch/.env[.properties]
+      - optional:file:../backend/.env[.properties]
+      - optional:file:./backend/.env[.properties]
+      - optional:classpath:application-local.yml
+  main:
+    web-application-type: none   # 웹 서버 없이 스케줄러로만 동작
+    banner-mode: off
+
+  datasource:
+    driver-class-name: com.mysql.cj.jdbc.Driver
+    # 백엔드 서비스 DB(yutopia)와 분리된 배치 전용 스키마. 없으면 자동 생성한다.
+    url: ${BRIEFING_DB_URL:jdbc:mysql://localhost:3306/yutopia_batch?createDatabaseIfNotExist=true&serverTimezone=Asia/Seoul&characterEncoding=UTF-8}
+    username: ${YUTOPIA_DB_USERNAME:ssafy}
+    password: ${YUTOPIA_DB_PASSWORD:ssafy}
+    hikari:
+      maximum-pool-size: 5
+      connection-timeout: 10000
+
+  sql:
+    init:
+      mode: always                                   # 서비스 테이블(briefing_*) — IF NOT EXISTS
+      schema-locations: classpath:db/briefing-schema.sql
+
+  batch:
+    job:
+      enabled: false              # 기동 시 자동 실행 금지 — 스케줄러/startup-run 이 직접 실행
+    jdbc:
+      initialize-schema: always   # BATCH_* 메타데이터 테이블 생성
+      continue-on-error: true     # 이미 테이블이 있으면 CREATE 오류를 무시
+
+  ai:
+    # 기본은 AI 비활성화(키 없이 실행 가능, 규칙 기반 요약). ai 프로필에서 OpenAI 를 켠다.
+    model:
+      chat: none
+      embedding: none
+      image: none
+      audio:
+        speech: none
+        transcription: none
+      moderation: none
+
+mybatis:
+  type-aliases-package: com.yutopia.batch.domain
+  mapper-locations: classpath:mappers/*.xml
+  configuration:
+    map-underscore-to-camel-case: true
+
+logging:
+  pattern:
+    console: "%clr(%d{HH:mm:ss}){faint} %clr(%-5level) %clr(%logger{24}){cyan} - %m%n"
+  level:
+    com.yutopia.batch: info
+    com.openhtmltopdf: warn
+    org.apache.pdfbox: error
+
+briefing:
+  zone: Asia/Seoul
+  # NONE: 스케줄 대기 | RUN: 기동 직후 1회 실행 후 스케줄 대기 | RUN_AND_EXIT: 1회 실행 후 종료
+  startup-run: ${BRIEFING_STARTUP_RUN:none}
+
+  schedule:
+    enabled: true
+    cron: ${BRIEFING_CRON:0 0 7 * * *}   # 매일 07:00 (초 분 시 일 월 요일)
+
+  sources:
+    - code: google-news-ko
+      name: Google 뉴스 '국내여행'
+      url: https://news.google.com/rss/search?q=%EA%B5%AD%EB%82%B4%EC%97%AC%ED%96%89+when:2d&hl=ko&gl=KR&ceid=KR:ko
+      language: ko
+    - code: google-news-festival
+      name: Google 뉴스 '지역 축제'
+      url: https://news.google.com/rss/search?q=%EC%A7%80%EC%97%AD%EC%B6%95%EC%A0%9C+when:2d&hl=ko&gl=KR&ceid=KR:ko
+      language: ko
+    - code: google-news-en
+      name: Google News 'Korea travel'
+      url: https://news.google.com/rss/search?q=Korea+travel+tourism+when:2d&hl=en-US&gl=US&ceid=US:en
+      language: en
+    - code: yonhap-culture
+      name: 연합뉴스 문화
+      url: https://www.yna.co.kr/rss/culture.xml
+      language: ko
+      require-keyword: true        # 문화 전반 피드라 여행 키워드가 있는 기사만 남긴다
+      body-selector: "div.story-news.article p"
+
+  collect:
+    lookback-hours: 48
+    max-items-per-source: 8
+    body-fetch-limit: 8
+    polite-delay-ms: 500
+    timeout-ms: 10000
+    dataset-dir: ./output/dataset
+    keywords: [여행, 관광, 축제, 페스티벌, 여행지, 관광객, 명소, 숙박, 호텔, 리조트, 항공, 공항, 캠핑, 트레킹, 둘레길,
+               해수욕장, 온천, 스키, 단풍, 야경, 테마파크, 박물관, 미술관, 전시, 템플스테이, 미식, 크루즈, 면세, 비자,
+               travel, tourism, tourist, festival, hotel, airline, visa]
+
+  ai:
+    max-items-per-run: 15
+    max-attempts: 2
+    max-runs: 3
+    backoff-ms: 1500
+    circuit-breaker-threshold: 3
+
+  festival:
+    enabled: true
+    base-url: https://apis.data.go.kr/B551011/KorService2
+    service-key: ${TOUR_API_SERVICE_KEY:}
+    days-ahead: 14
+    fetch-size: 50
+    report-limit: 10
+
+  report:
+    output-dir: ./output/reports
+    news-limit: 12
+    write-html: true

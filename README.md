@@ -34,6 +34,7 @@ flowchart LR
 | --- | --- |
 | **frontend** | 화면, 윷판 게임, 알고리즘(TSP·날씨 점수화·맞춤 추천), 외부 API, 서버 키를 숨기는 서버리스 함수 |
 | **backend** | 회원·인증(PBKDF2 + HMAC 토큰), 보따리(찜) 저장, DB에 적재한 여행지 조회 REST API |
+| **batch** | Spring Batch 여행 데일리 브리핑: 여행 뉴스 RSS·TourAPI 축제 수집 → MySQL 저장 → AI 요약·번역 → PDF, 매일 07:00 자동 실행 |
 
 프론트 화면은 모두 Vue 3 SFC와 `<script setup lang="ts">`로 구성합니다. API·추천 알고리즘·스토어의 검증된 순수 JavaScript 모듈은 Vue 화면 계층과 분리해 그대로 재사용합니다. `VITE_API_BASE_URL`이 있으면 백엔드에 연결하고, 없으면 회원·인증 기능이 브라우저 목업(localStorage)으로 동작합니다.
 
@@ -91,13 +92,22 @@ yutopia/
 │  │  ├─ config/ exception/  CORS·인터셉터 등록 · 공통 오류 응답
 │  ├─ src/main/resources/    mappers/ · db/(schema·seed)
 │  └─ scripts/               테스트 DB 준비 · TourAPI 수집 (Python)
-└─ .github/workflows/ci.yml  프론트 lint·test·build / 백엔드 MySQL 통합 테스트
+├─ batch/                    Spring Batch 6 + Scheduler + Spring AI + Jsoup + Openhtmltopdf
+│  ├─ src/main/java/com/yutopia/batch/
+│  │  ├─ config/ tasklet/    Job·Step 정의 · Step별 Tasklet
+│  │  ├─ scheduler/          cron 자동 실행 · 1회 실행
+│  │  ├─ collect/ ai/ pdf/   수집·정제 · AI 요약 · PDF 생성
+│  │  └─ domain/ dao/        엔티티 · MyBatis DAO
+│  ├─ docs/REPORT.md         고찰 보고서
+│  └─ sample-output/         실제 실행 PDF · 수집 데이터셋
+└─ .github/workflows/ci.yml  프론트 lint·test·build / 백엔드·배치 MySQL 통합 테스트
 ```
 
 ## 📚 상세 문서
 
 - **[frontend/README.md](frontend/README.md)**: 기능, 적용 알고리즘 3개, 화면, 환경변수
 - **[backend/README.md](backend/README.md)**: REST API 명세, DB, 테스트
+- **[batch/README.md](batch/README.md)**: Spring Batch 여행 데일리 브리핑 (실행 방법, Job 구조, 요구사항 대응) · [고찰 보고서](batch/docs/REPORT.md)
 
 ## ✅ 검증
 
@@ -107,3 +117,4 @@ yutopia/
 | 프론트 정적·단위·빌드 | `npm run lint && npm test && npm run build` | 단위 테스트 68/68 (유토 14개 포함), 프로덕션 빌드 통과 |
 | 프론트 브라우저 | Vite + 디버깅 포트 9222 브라우저 실행 후 `node scripts/check-vue-smoke.js` | 주요 라우트, 보드 패널, 언어, 지도 시트·메뉴, 인증 폼 검증 통과 |
 | 백엔드 | `./mvnw test` (실제 MySQL `yutopia_test`) | DAO 60 + API 흐름 4 + 컨텍스트 1 = **65/65** |
+| 배치 | `cd batch && ./mvnw test` (로컬 H2, CI는 MySQL 8) | Job 통합 5 + 스케줄러 1 + 단위 19 = **25/25** (로컬) |

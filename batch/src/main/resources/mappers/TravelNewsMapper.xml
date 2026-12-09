@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.yutopia.batch.dao.TravelNewsDao">
+
+    <sql id="columns">
+        news_id, source_code, source_name, publisher, language, title, link, link_hash, title_hash,
+        description, content, content_level, published_at, collected_at, keyword_hits,
+        summary_status, title_ko, title_en, summary_ko, category, keywords, ai_attempts, ai_error, summarized_at
+    </sql>
+
+    <select id="countByLinkHash" resultType="int">
+        SELECT COUNT(*) FROM briefing_news WHERE link_hash = #{linkHash}
+    </select>
+
+    <insert id="insertIgnore" parameterType="TravelNews" useGeneratedKeys="true" keyProperty="newsId" keyColumn="news_id">
+        INSERT IGNORE INTO briefing_news (
+            source_code, source_name, publisher, language, title, link, link_hash, title_hash,
+            description, content, content_level, published_at, collected_at, keyword_hits, summary_status
+        ) VALUES (
+            #{sourceCode}, #{sourceName}, #{publisher}, #{language}, #{title}, #{link}, #{linkHash}, #{titleHash},
+            #{description}, #{content}, #{contentLevel}, #{publishedAt}, #{collectedAt}, #{keywordHits}, 'PENDING'
+        )
+    </insert>
+
+    <select id="findSummaryTargets" resultType="TravelNews">
+        SELECT <include refid="columns"/>
+          FROM briefing_news
+         WHERE collected_at &gt;= #{cutoff}
+           AND (summary_status = 'PENDING'
+                <if test="aiEnabled">
+                OR (summary_status = 'FALLBACK' AND ai_attempts &lt; #{maxRuns})
+                </if>)
+         ORDER BY COALESCE(published_at, collected_at) DESC, news_id DESC
+         LIMIT #{limit}
+    </select>
+
+    <update id="updateSummary" parameterType="TravelNews">
+        UPDATE briefing_news
+           SET summary_status = #{summaryStatus},
+               title_ko       = #{titleKo},
+               title_en       = #{titleEn},
+               summary_ko     = #{summaryKo},
+               category       = #{category},
+               keywords       = #{keywords},
+               ai_attempts    = #{aiAttempts},
+               ai_error       = #{aiError},
+               summarized_at  = #{summarizedAt}
+         WHERE news_id = #{newsId}
+    </update>
+
+    <select id="findForReport" resultType="TravelNews">
+        SELECT <include refid="columns"/>
+          FROM briefing_news
+         WHERE summary_status IN ('DONE', 'FALLBACK')
+           AND COALESCE(published_at, collected_at) &gt;= #{cutoff}
+         ORDER BY CASE summary_status WHEN 'DONE' THEN 0 ELSE 1 END,
+                  CASE content_level WHEN 'BODY' THEN 0 WHEN 'SNIPPET' THEN 1 ELSE 2 END,
+                  COALESCE(published_at, collected_at) DESC,
+                  news_id DESC
+         LIMIT #{limit}
+    </select>
+
+    <select id="countCollectedSince" resultType="int">
+        SELECT COUNT(*) FROM briefing_news WHERE collected_at &gt;= #{cutoff}
+    </select>
+</mapper>

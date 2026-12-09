@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8" />
+<title>윷토피아 여행 데일리 브리핑</title>
+<style>
+@page {
+    size: A4;
+    margin: 15mm 14mm 17mm 14mm;
+    @bottom-left {
+        content: "YUTOPIA · Travel Daily Briefing";
+        font-family: NanumGothic; font-size: 7.5pt; color: #94a3b8;
+    }
+    @bottom-right {
+        content: counter(page) " / " counter(pages);
+        font-family: NanumGothic; font-size: 7.5pt; color: #94a3b8;
+    }
+}
+body { font-family: NanumGothic; font-size: 9.2pt; color: #1e293b; line-height: 1.55; margin: 0; }
+h1 { font-size: 21pt; margin: 2px 0 2px 0; color: #0f2742; font-weight: 700; }
+h2 { font-size: 11.5pt; color: #0f2742; margin: 16px 0 7px 0; padding-bottom: 4px; border-bottom: 1.5px solid #e2e8f0; font-weight: 700; }
+table { border-collapse: collapse; width: 100%; }
+td { vertical-align: top; }
+
+.masthead { border-bottom: 3px solid #0f2742; padding-bottom: 8px; }
+.brand { font-size: 8.5pt; letter-spacing: 2px; color: #e4572e; font-weight: 700; }
+.sub { font-size: 8.5pt; color: #64748b; }
+.date-box { width: 120px; text-align: right; vertical-align: bottom; }
+.date { font-size: 15pt; font-weight: 700; color: #0f2742; }
+.weekday { font-size: 8.5pt; color: #64748b; }
+
+.stats { margin-top: 12px; }
+.stats td { width: 25%; padding: 0 4px; }
+.stat { background: #f1f5f9; border-radius: 6px; padding: 8px 10px; }
+.stat-label { font-size: 7.8pt; color: #64748b; }
+.stat-value { font-size: 17pt; font-weight: 700; color: #0f2742; }
+.stat-note { font-size: 7.2pt; color: #94a3b8; }
+
+.headline-box { margin-top: 14px; background: #fff7ed; border-left: 4px solid #e4572e; padding: 10px 14px; border-radius: 4px; }
+.headline-box .label { font-size: 8pt; font-weight: 700; color: #e4572e; letter-spacing: 1px; }
+.headline-box p { margin: 4px 0 4px 0; font-size: 10.2pt; line-height: 1.65; }
+.ai-badge { font-size: 7.5pt; color: #9a3412; }
+
+.two-col td.col { width: 50%; padding-right: 12px; }
+.two-col td.col.last { padding-right: 0; padding-left: 12px; }
+.bars td { padding: 3px 0; font-size: 8.4pt; vertical-align: middle; }
+.bars td.label { width: 92px; color: #334155; }
+.bars td.count { width: 34px; text-align: right; color: #475569; font-weight: 700; }
+.track { background: #eef2f7; height: 9px; border-radius: 4px; }
+.fill { background: #1d4e89; height: 9px; border-radius: 4px; }
+.fill.accent { background: #e4572e; }
+.fill.muted { background: #94a3b8; }
+.chip { display: inline-block; background: #e0ecfb; color: #1d4e89; border-radius: 10px; padding: 2px 8px; margin: 0 4px 5px 0; font-size: 8.2pt; }
+.empty { color: #94a3b8; font-size: 8.5pt; }
+
+.news { border-bottom: 1px solid #e2e8f0; padding: 7px 0 8px 0; page-break-inside: avoid; }
+.news td.num { width: 26px; font-size: 13pt; font-weight: 700; color: #cbd5e1; }
+.cat { display: inline-block; background: #0f2742; color: #ffffff; font-size: 7.3pt; border-radius: 3px; padding: 1px 6px; margin-right: 4px; }
+.cat.fallback { background: #64748b; }
+.title { font-size: 10.2pt; font-weight: 700; color: #0f172a; }
+.orig { font-size: 7.8pt; color: #64748b; margin-top: 1px; }
+.meta { font-size: 7.6pt; color: #94a3b8; margin-top: 2px; }
+.meta a { color: #1d4e89; text-decoration: none; }
+.summary { margin: 4px 0 0 0; color: #334155; }
+
+.fest th { background: #0f2742; color: #ffffff; font-size: 8pt; padding: 5px 6px; text-align: left; font-weight: 700; }
+.fest td { font-size: 8.3pt; padding: 5px 6px; border-bottom: 1px solid #e2e8f0; }
+.fest tr { page-break-inside: avoid; }
+.badge-on { color: #e4572e; font-weight: 700; }
+.badge-soon { color: #1d4e89; font-weight: 700; }
+
+.notice { margin-top: 14px; font-size: 7.6pt; color: #64748b; background: #f8fafc; border-radius: 4px; padding: 8px 10px; line-height: 1.6; }
+.warn { color: #b45309; }
+</style>
+</head>
+<body>
+<div class="masthead">
+    <table>
+        <tr>
+            <td>
+                <div class="brand">YUTOPIA · 윷토피아</div>
+                <h1>여행 데일리 브리핑</h1>
+                <div class="sub" id="subtitle"></div>
+            </td>
+            <td class="date-box">
+                <div class="date" id="report-date"></div>
+                <div class="weekday" id="report-weekday"></div>
+            </td>
+        </tr>
+    </table>
+</div>
+
+<table class="stats"><tr id="stats"></tr></table>
+
+<div class="headline-box">
+    <div class="label">TODAY'S BRIEFING</div>
+    <p id="headline"></p>
+    <div class="ai-badge" id="ai-mode"></div>
+</div>
+
+<table class="two-col">
+    <tr>
+        <td class="col">
+            <h2>분야별 소식</h2>
+            <table class="bars" id="category-bars"></table>
+        </td>
+        <td class="col last">
+            <h2>주요 키워드</h2>
+            <div id="keywords"></div>
+            <h2>데이터 품질</h2>
+            <table class="bars" id="quality-bars"></table>
+        </td>
+    </tr>
+</table>
+
+<h2>주요 여행 뉴스</h2>
+<div id="news-list"></div>
+
+<h2>진행 중 · 다가오는 축제</h2>
+<div id="festivals"></div>
+
+<div class="notice" id="notice"></div>
+</body>
+</html>
